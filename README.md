@@ -4,7 +4,9 @@
 
 Know what remains. Make every ingredient count.
 
-PantryPath is a local food inventory and quantity ledger built with Python, SQLite, and vanilla HTML/CSS/JavaScript. Record partial consumption and discards, view remaining stock and date labels, manage shopping entries, and export or restore your records.
+PantryPath is a local food inventory and quantity ledger built with Python, SQLite, and vanilla HTML, CSS, and JavaScript. It lets users record food lots, track partial consumption and waste, monitor remaining quantities and date labels, manage shopping entries, and export or restore records. The project responds to a specific limitation documented by Mastorakis et al. (2024): their system did not represent a product that was partly consumed and partly wasted. This is a limitation of that study’s system, not a claim that food-inventory apps generally lack quantity tracking; existing alternatives include Grocy and NoWaste.
+
+PantryPath also keeps a traceable activity history, separates grams, millilitres, and item counts in its summaries, and distinguishes use-by safety dates from best-before quality dates. It runs locally without requiring an account.
 
 ## Start locally
 
