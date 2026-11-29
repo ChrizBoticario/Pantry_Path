@@ -19,6 +19,7 @@ MAX_BODY = 2 * 1024 * 1024
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
           "/theme-init.js": ("theme-init.js", "text/javascript; charset=utf-8"),
           "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+          "/browser-store.js": ("browser-store.js", "text/javascript; charset=utf-8"),
           "/styles.css": ("styles.css", "text/css; charset=utf-8"),
           "/refinements.css": ("refinements.css", "text/css; charset=utf-8")}
 
