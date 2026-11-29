@@ -223,7 +223,7 @@ class Inventory:
     def check_capacity(self, db):
         snapshot = self.snapshot(db)
         if any(len(snapshot[table]) > maximum for table, maximum in MAX_COUNTS.items()) or len(json.dumps(snapshot, allow_nan=False).encode("utf-8")) > MAX_BACKUP_BYTES:
-            raise Invalid("Pantry storage limit reached. This change was rolled back to keep backups restorable. Export a backup and start a separate pantry with --db")
+            raise Invalid("Pantry storage limit reached. This change was rolled back to keep backups restorable. Download a backup and start a fresh browser session")
 
     def backup(self):
         with self.db() as db:

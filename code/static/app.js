@@ -1,12 +1,15 @@
 'use strict';
 const $ = (selector, parent = document) => parent.querySelector(selector);
 const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
-let state = null;
+const emptyState = () => ({ lots: [], shopping: [], movements: [], stats: {}, use_next_ids: [], past_use_by_ids: [], today: '', token: '' });
+let state = emptyState();
+let sessionId = '';
+try { sessionId = sessionStorage.getItem('pantrypath-session') || ''; } catch { /* Private browsing may disable session storage. */ }
 let backupCandidate = null;
 let toastTimer;
 const titles = { overview: 'Overview', inventory: 'My inventory', shopping: 'Shopping list', insights: 'Insights', activity: 'Activity ledger', settings: 'Data & backup' };
-const unitName = unit => ({ g: 'g', ml: 'mL', item: 'items' })[unit];
-const number = value => Number(value).toLocaleString(undefined, { maximumFractionDigits: 3 });
+const unitName = unit => ({ g: 'g', ml: 'mL', item: 'items' })[unit] || 'N/A';
+const number = value => (Number.isFinite(Number(value)) ? Number(value) : 0).toLocaleString(undefined, { maximumFractionDigits: 3 });
 function node(tag, attrs = {}, ...children) {
   const result = document.createElement(tag);
   for (const [name, value] of Object.entries(attrs)) {
@@ -24,9 +27,9 @@ function notify(message) {
   toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 6500);
 }
 async function api(path, method = 'GET', data) {
-  const options = { method, headers: {} };
+  const options = { method, headers: sessionId ? { 'X-Pantry-Session': sessionId } : {} };
   if (method !== 'GET') {
-    options.headers = { 'Content-Type': 'application/json', 'X-Pantry-Token': state?.token || '' };
+    options.headers = { ...options.headers, 'Content-Type': 'application/json', 'X-Pantry-Token': state?.token || '' };
     options.body = JSON.stringify(data ?? {});
   }
   let response;
@@ -38,10 +41,33 @@ async function api(path, method = 'GET', data) {
 }
 async function refresh() {
   state = await api('/api/state');
+  sessionId = state.session;
+  try { sessionStorage.setItem('pantrypath-session', sessionId); } catch { /* The current page still works without session storage. */ }
   render();
 }
-function view(name) {
-  for (const panel of $$('[data-panel]')) panel.hidden = panel.dataset.panel !== name;
+async function downloadData(path, filename) {
+  try {
+    const response = await fetch(path, { headers: sessionId ? { 'X-Pantry-Session': sessionId } : {} });
+    if (!response.ok) throw new Error('Could not download this pantry file. Refresh and try again.');
+    const url = URL.createObjectURL(await response.blob());
+    const link = node('a', { href: url, download: filename });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) { notify(error.message); }
+}
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let viewGeneration = 0;
+async function view(name) {
+  if (!titles[name]) return;
+  const generation = ++viewGeneration;
+  const previous = $('[data-panel]:not([hidden])');
+  const next = $(`[data-panel="${name}"]`);
+  if (previous !== next && previous && !reduceMotion()) {
+    await previous.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 120 }).finished.catch(() => {});
+  }
+  if (generation !== viewGeneration) return;
+  for (const panel of $$('[data-panel]')) panel.hidden = panel !== next;
+  if (previous !== next && !reduceMotion()) next.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 200, easing: 'ease-out' });
   for (const button of $$('[data-view]')) {
     button.classList.toggle('active', button.dataset.view === name);
     if (button.dataset.view === name) button.setAttribute('aria-current', 'page');
@@ -101,26 +127,28 @@ function renderShopping() {
   }) : [node('p', { class: 'empty' }, 'Your list is clear. Add what you need for your next shop.')]));
 }
 function render() {
-  $('#mode-badge').textContent = state.demo ? 'SYNTHETIC DEMO' : 'LOCAL PANTRY';
-  $('#demo-banner').hidden = !state.demo;
   const active = state.lots.filter(lot => Number(lot.remaining) > 0);
   const soon = active.filter(lot => lot.date_value && lot.date_value >= state.today && (Date.parse(lot.date_value) - Date.parse(state.today)) / 86400000 <= 3).length;
   const summaries = [[active.length, 'Lots in your pantry', 'YOUR STOCK'], [soon, 'Dates in the next 3 days', 'ON YOUR RADAR'], [state.shopping.filter(row => !row.done).length, 'Items on your shopping list', 'NEXT SHOP'], [state.movements.length, 'Portions recorded', 'YOUR ACTIVITY']];
-  $('#summary').replaceChildren(...summaries.map(([value, label, eyebrow]) => node('article', { class: 'summary-card' }, node('p', { class: 'eyebrow' }, eyebrow), node('strong', {}, value), node('p', {}, label))));
+  const populated = summaries.filter(([value]) => value > 0);
+  $('#summary').hidden = !populated.length;
+  $('#summary').replaceChildren(...populated.map(([value, label, eyebrow]) => node('article', { class: 'summary-card' }, node('p', { class: 'eyebrow' }, eyebrow), node('strong', {}, value), node('p', {}, label))));
   const useNext = state.use_next_ids.slice(0, 4).map(id => state.lots.find(lot => lot.id === id));
   $('#use-next').replaceChildren(...(useNext.length ? useNext.map(lot => foodCard(lot, true)) : [node('p', { class: 'empty' }, 'A clear start. Add food with its label date to see it here.')]));
   const alert = $('#safety-alert');
   alert.hidden = !state.past_use_by_ids.length;
   alert.replaceChildren(node('strong', {}, `${state.past_use_by_ids.length} ${state.past_use_by_ids.length === 1 ? 'lot is' : 'lots are'} past the use-by date. `), 'Do not consume. Open inventory to record disposal or correct an incorrectly entered label.');
   renderInventory(); renderShopping();
-  $('#insight-grid').replaceChildren(...Object.entries(state.stats).map(([unit, values]) => {
+  const statistics = Object.entries(state.stats).filter(([, values]) => values.consumed > 0 || values.discarded > 0 || values.remaining > 0);
+  $('#insight-grid').replaceChildren(...(statistics.length ? statistics.map(([unit, values]) => {
     const share = values.discard_share;
     const meter = node('meter', { min: '0', max: '100', value: String(share ?? 0), 'aria-label': `Discard share for ${unitName(unit)}` });
     return node('article', { class: 'insight-card' }, node('p', { class: 'eyebrow' }, unitName(unit) === 'items' ? 'WHOLE ITEM COUNTS' : unit === 'g' ? 'MASS / GRAMS' : 'VOLUME / MILLILITRES'), node('h2', {}, share === null ? 'No activity yet' : `${share}% discarded`), meter, ...[['Used', values.consumed], ['Discarded', values.discarded], ['Remaining', values.remaining]].map(([label, value]) => node('div', { class: 'stat-row' }, node('span', {}, label), node('strong', {}, `${number(value)} ${unitName(unit)}`))));
-  }));
+  }) : [node('p', { class: 'empty' }, 'No activity yet. Used: 0 · Discarded: 0 · Remaining: 0 · Discard share: N/A.')]));
   $('#ledger-body').replaceChildren(...state.movements.map(move => node('tr', {}, node('td', {}, new Date(move.created_at).toLocaleString()), node('td', {}, move.name), node('td', {}, node('span', { class: `tag ${move.kind === 'discarded' ? 'soon' : ''}` }, move.kind === 'consumed' ? 'Used' : 'Discarded')), node('td', {}, `${number(move.quantity)} ${unitName(move.unit)}`), node('td', {}, move.reason))));
   $('#ledger-empty').hidden = state.movements.length > 0;
-  $('#server-date').textContent = `Date used for reminders: ${state.today} (this computer's local calendar).`;
+  $('.table-wrap').hidden = !state.movements.length;
+  $('#server-date').textContent = `Date used for reminders: ${state.today || 'N/A'} (this computer's local calendar).`;
 }
 function syncDate() {
   const none = $('#lot-date-type').value === 'none';
@@ -164,7 +192,7 @@ async function saveForm(form, action, success, dialog) {
   try {
     await action();
     saved = true;
-    if (dialog) $(dialog).close(); else form.reset();
+    if (dialog) await closeDialog($(dialog)); else form.reset();
     await refresh(); notify(success);
   } catch (error) {
     const localError = $('.form-error', form);
@@ -175,8 +203,20 @@ async function saveForm(form, action, success, dialog) {
 $$('[data-view]').forEach(button => button.addEventListener('click', () => view(button.dataset.view)));
 $$('[data-go]').forEach(button => button.addEventListener('click', () => view(button.dataset.go)));
 $$('[data-add-lot]').forEach(button => button.addEventListener('click', () => openLot()));
-$$('[data-close]').forEach(button => button.addEventListener('click', () => $(`#${button.dataset.close}`).close()));
+async function closeDialog(dialog) {
+  if (!dialog.open || dialog.dataset.closing) return;
+  dialog.dataset.closing = 'true';
+  if (!reduceMotion()) await dialog.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(6px)' }], { duration: 140 }).finished.catch(() => {});
+  dialog.close();
+  delete dialog.dataset.closing;
+}
+$$('[data-close]').forEach(button => button.addEventListener('click', () => closeDialog($(`#${button.dataset.close}`))));
+$$('dialog').forEach(dialog => dialog.addEventListener('cancel', event => { event.preventDefault(); closeDialog(dialog); }));
 $('#refresh').addEventListener('click', () => refresh().then(() => notify('Pantry refreshed.')).catch(error => notify(error.message)));
+$$('[data-download]').forEach(button => button.addEventListener('click', () => {
+  const csv = button.dataset.download === 'csv';
+  downloadData(csv ? '/api/export.csv' : '/api/backup', csv ? 'pantrypath-ledger.csv' : 'pantrypath-backup.json');
+}));
 $('#search').addEventListener('input', renderInventory);
 $('#storage-filter').addEventListener('change', renderInventory);
 $('#stock-filter').addEventListener('change', renderInventory);
@@ -224,4 +264,63 @@ $('#restore-button').addEventListener('click', async () => {
     await refresh(); notify('Pantry restored from backup.');
   } catch (error) { $('#restore-button').disabled = false; notify(error.message); }
 });
+function setSidebar(collapsed, moveFocus = true) {
+  document.body.classList.toggle('sidebar-collapsed', collapsed);
+  const sidebar = $('#pantry-sidebar');
+  sidebar.inert = collapsed;
+  sidebar.setAttribute('aria-hidden', String(collapsed));
+  const toggle = $('.topbar [data-sidebar-toggle]');
+  toggle.setAttribute('aria-expanded', String(!collapsed));
+  toggle.setAttribute('aria-label', collapsed ? 'Show sidebar' : 'Hide sidebar');
+  if (collapsed && moveFocus) toggle.focus();
+}
+const mobileSidebar = matchMedia('(max-width: 800px)');
+setSidebar(mobileSidebar.matches, false);
+mobileSidebar.addEventListener('change', event => setSidebar(event.matches, false));
+document.body.addEventListener('click', event => {
+  if (event.target === document.body && mobileSidebar.matches && !document.body.classList.contains('sidebar-collapsed')) setSidebar(true);
+});
+$('.topbar [data-sidebar-toggle]').addEventListener('click', () => setSidebar(!document.body.classList.contains('sidebar-collapsed')));
+function applyTheme(theme, persist = false) {
+  const dark = theme === 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const toggle = $('#theme-toggle');
+  toggle.querySelector('.theme-icon-sun').hidden = dark;
+  toggle.querySelector('.theme-icon-moon').hidden = !dark;
+  toggle.setAttribute('aria-pressed', String(dark));
+  toggle.setAttribute('aria-label', `Theme, ${dark ? 'dark' : 'light'} mode active. Switch to ${dark ? 'light' : 'dark'} mode`);
+  if (persist) {
+    try { sessionStorage.setItem('pantrypath-theme', dark ? 'dark' : 'light'); }
+    catch { notify('Theme changed for this page, but this browser blocked saving the preference.'); }
+  }
+}
+applyTheme(document.documentElement.dataset.theme || 'light');
+function transitionTheme(theme) {
+  const root = document.documentElement;
+  const update = () => {
+    // Theme token changes recolor many descendants; suppress their individual paints and crossfade one page snapshot instead.
+    root.classList.add('theme-switching');
+    applyTheme(theme, true);
+  };
+  const clearSwitchState = () => root.classList.remove('theme-switching');
+  if (typeof document.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    try {
+      const transition = document.startViewTransition(update);
+      transition.finished.then(clearSwitchState, clearSwitchState);
+      return;
+    } catch { /* Use the no-motion fallback if a browser cannot start a snapshot transition. */ }
+  }
+  update();
+  requestAnimationFrame(() => requestAnimationFrame(clearSwitchState));
+}
+$('#theme-toggle').addEventListener('click', () => {
+  transitionTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+});
+render();
 refresh().catch(error => notify(error.message));
+window.addEventListener('pagehide', event => {
+  if (!sessionId || event.persisted) return;
+  const headers = { 'Content-Type': 'application/json', 'X-Pantry-Session': sessionId, 'X-Pantry-Token': state.token };
+  // The server delays deletion briefly so a page reload can resume the same tab session.
+  fetch('/api/session/close', { method: 'POST', headers, body: '{}', keepalive: true }).catch(() => {});
+});

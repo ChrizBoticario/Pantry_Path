@@ -1,8 +1,8 @@
 # Architecture and maintenance
 
-The browser interface in `code/static/` calls a JSON API served by `code/server.py`. `code/inventory.py` validates operations and persists lots, quantity movements, and shopping entries in SQLite. `code/run.py` supplies command-line launch, database selection, and optional browser opening.
+The browser interface in `code/static/` calls a JSON API served by `code/server.py`. `code/inventory.py` validates operations and stores lots, quantity movements, and shopping entries in temporary per-tab SQLite databases. `code/run.py` supplies command-line launch and optional browser opening.
 
-Python 3.11+ standard-library modules provide HTTP, SQLite, JSON, CSV, and command-line support. There are no third-party runtime dependencies. The server listens on IPv4 loopback, with Host/Origin checks and a per-process write token. This is a local application, not an authenticated multi-user network service.
+Python 3.11+ standard-library modules provide HTTP, SQLite, JSON, CSV, and command-line support. There are no third-party runtime dependencies. The server listens on IPv4 loopback, with Host/Origin checks and a per-session write token. Each browser tab gets an independent session database; a tab-close request removes its database, and server shutdown removes remaining session files. This is a local application, not an authenticated multi-user network service.
 
 Quantity conservation requires starting quantity = remaining + consumed + discarded. SQLite transactions protect balance updates. Backup import validates structure and relationships before replacing records. See [design](../docs/DESIGN.md) for the API and acceptance requirements.
 

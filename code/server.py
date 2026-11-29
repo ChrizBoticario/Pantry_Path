@@ -4,8 +4,11 @@ import json
 import logging
 import re
 import secrets
+import shutil
 import sqlite3
+import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -14,19 +17,71 @@ from inventory import Conflict, Invalid, Missing
 
 MAX_BODY = 2 * 1024 * 1024
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
+          "/theme-init.js": ("theme-init.js", "text/javascript; charset=utf-8"),
           "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-          "/styles.css": ("styles.css", "text/css; charset=utf-8")}
+          "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+          "/refinements.css": ("refinements.css", "text/css; charset=utf-8")}
 
 
 class PantryServer(ThreadingHTTPServer):
     daemon_threads = True
-    def __init__(self, address, inventory, demo=False):
+    def __init__(self, address, inventory=None, demo=False):
         if address[0] != "127.0.0.1":
             raise ValueError("PantryPath binds only to 127.0.0.1")
         self.inventory, self.demo = inventory, demo
-        self.token = secrets.token_urlsafe(32)
+        self.session_root = Path(tempfile.mkdtemp(prefix="pantrypath-sessions-"))
+        self.sessions = {}
+        self.session_lock = threading.RLock()
         self.write_lock = threading.RLock()
         super().__init__(address, Handler)
+
+    def open_session(self, session_id=None):
+        with self.session_lock:
+            if session_id:
+                session = self.sessions.get(session_id)
+                if session:
+                    session["pending_close"] = None
+                    return session_id, session
+                return None, None
+            session_id = secrets.token_urlsafe(32)
+            from inventory import Inventory
+            session = {"inventory": Inventory(self.session_root / f"{session_id}.sqlite3"),
+                       "token": secrets.token_urlsafe(32), "pending_close": None}
+            if self.demo:
+                session["inventory"].seed_demo()
+            self.sessions[session_id] = session
+            return session_id, session
+
+    def discard_session(self, session_id):
+        with self.session_lock:
+            session = self.sessions.pop(session_id, None)
+            if session:
+                path = session["inventory"].path
+                for suffix in ("", "-wal", "-shm"):
+                    Path(str(path) + suffix).unlink(missing_ok=True)
+
+    def close_session(self, session_id):
+        with self.session_lock:
+            session = self.sessions.get(session_id)
+            if not session:
+                return
+            session["pending_close"] = time.monotonic()
+        timer = threading.Timer(2.0, self.expire_session, args=(session_id,))
+        timer.daemon = True
+        timer.start()
+
+    def expire_session(self, session_id):
+        with self.session_lock:
+            session = self.sessions.get(session_id)
+            if session and session["pending_close"] is not None and time.monotonic() - session["pending_close"] >= 2.0:
+                self.discard_session(session_id)
+
+    def server_close(self):
+        with self.session_lock:
+            for session_id in list(self.sessions):
+                self.discard_session(session_id)
+        shutil.rmtree(self.session_root, ignore_errors=True)
+        super().server_close()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -68,8 +123,9 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get_content_type() != "application/json":
                 self.send(415, dict(error="Use application/json"))
                 return False
+            _, session = self.server.open_session(self.headers.get("X-Pantry-Session"))
             token = self.headers.get("X-Pantry-Token", "")
-            if not hmac.compare_digest(token, self.server.token):
+            if not session or not hmac.compare_digest(token, session["token"]):
                 self.send(403, dict(error="Missing or expired write token; reload the page"))
                 return False
         return True
@@ -83,15 +139,25 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, (Path(__file__).parent / "static" / name).read_bytes(), content_type)
         elif path == "/favicon.ico":
             self.send(204, b"", "image/x-icon")
-        elif path == "/api/state":
-            # Bind the displayed snapshot and its write generation atomically.
-            with self.server.write_lock:
-                payload = dict(**self.server.inventory.state(), token=self.server.token, demo=self.server.demo)
-            self.send(200, payload)
-        elif path == "/api/backup":
-            self.send(200, self.server.inventory.backup(), download="pantrypath-backup.json")
-        elif path == "/api/export.csv":
-            self.send(200, self.server.inventory.csv().encode("utf-8-sig"), "text/csv; charset=utf-8", "pantrypath-ledger.csv")
+        elif path.startswith("/api/"):
+            if path == "/api/state":
+                with self.server.write_lock:
+                    session_id, session = self.server.open_session(self.headers.get("X-Pantry-Session"))
+                    if not session:
+                        session_id, session = self.server.open_session()
+                    payload = dict(**session["inventory"].state(), token=session["token"], session=session_id, demo=self.server.demo)
+                self.send(200, payload)
+            else:
+                with self.server.write_lock:
+                    _, session = self.server.open_session(self.headers.get("X-Pantry-Session"))
+                    if not session:
+                        self.send(403, dict(error="This pantry session has ended. Reload to start a fresh pantry."))
+                    elif path == "/api/backup":
+                        self.send(200, session["inventory"].backup(), download="pantrypath-backup.json")
+                    elif path == "/api/export.csv":
+                        self.send(200, session["inventory"].csv().encode("utf-8-sig"), "text/csv; charset=utf-8", "pantrypath-ledger.csv")
+                    else:
+                        self.send(404, dict(error="Not found"))
         else:
             self.send(404, dict(error="Not found"))
 
@@ -116,15 +182,23 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, UnicodeError, RecursionError):
                 raise Invalid("Malformed JSON") from None
             path = urlsplit(self.path).path
-            inv, method = self.server.inventory, self.command
+            _, session = self.server.open_session(self.headers.get("X-Pantry-Session"))
+            if not session:
+                self.send(403, dict(error="This pantry session has ended. Reload to start a fresh pantry."))
+                return
+            inv, method = session["inventory"], self.command
             match = re.fullmatch(r"/api/(lots|shopping)/([1-9][0-9]{0,15})(/movements)?", path)
-            if method == "POST" and path == "/api/lots":
+            if method == "POST" and path == "/api/session/close":
+                self.server.close_session(self.headers.get("X-Pantry-Session"))
+                self.send(200, dict(closed=True))
+                return
+            elif method == "POST" and path == "/api/lots":
                 result = inv.add_lot(data)
             elif method == "POST" and path == "/api/shopping":
                 result = inv.add_shopping(data)
             elif method == "POST" and path == "/api/restore":
                 inv.restore(data)
-                self.server.token = secrets.token_urlsafe(32)
+                session["token"] = secrets.token_urlsafe(32)
                 result = dict(restored=True)
             elif match:
                 kind, row_id, suffix = match.group(1), int(match.group(2)), match.group(3)

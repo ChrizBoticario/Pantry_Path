@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PantryPath · Make the most of what you have</title>
+  <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/refinements.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <a href="#main" class="skip">Skip to content</a>
-  <aside class="sidebar">
+  <aside class="sidebar" id="pantry-sidebar">
     <a class="brand" href="/" aria-label="PantryPath home"><span class="brand-mark">p.</span>PantryPath</a>
     <p class="eyebrow nav-label">YOUR EVERYDAY PANTRY</p>
     <nav aria-label="Main navigation">
@@ -19,16 +21,16 @@
       <button class="nav-button" data-view="insights"><span aria-hidden="true">◷</span> Insights</button>
       <button class="nav-button" data-view="activity"><span aria-hidden="true">≋</span> Activity ledger</button>
       <button class="nav-button" data-view="settings"><span aria-hidden="true">⚙</span> Data & backup</button>
+      <button class="nav-button theme-toggle" id="theme-toggle" type="button" aria-label="Theme, light mode active. Switch to dark mode" aria-pressed="false"><span class="theme-icon theme-icon-sun" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></span><span class="theme-icon theme-icon-moon" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M20.2 15.1A8.4 8.4 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"/></svg></span> Theme</button>
     </nav>
-    <div class="sidebar-note"><span class="sprout" aria-hidden="true">✳</span><strong>Small habits, clearly recorded.</strong><p>Know what you have. See what you use. Keep your own record.</p></div>
+    <div class="sidebar-note"><strong>Small habits, clearly recorded.</strong><p>Know what you have. See what you use. Keep your own record.</p></div>
     <div class="local-note"><span class="status-dot"></span> On this computer<span>No account needed</span></div>
   </aside>
   <div class="workspace">
-    <header class="topbar"><span id="breadcrumb">Your pantry / Overview</span><div><span id="mode-badge" class="tag">LOCAL PANTRY</span><button id="refresh" class="icon-button" aria-label="Refresh pantry">↻</button></div></header>
+    <header class="topbar"><div class="topbar-start"><button class="sidebar-toggle" type="button" data-sidebar-toggle aria-label="Hide sidebar" aria-controls="pantry-sidebar" aria-expanded="true"><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="menu-line menu-line-one" d="M4 6.5h16"/><path class="menu-line menu-line-two" d="M4 12h16"/><path class="menu-line menu-line-three" d="M4 17.5h16"/></svg></button><span id="breadcrumb">Your pantry / Overview</span></div><button id="refresh" class="icon-button" aria-label="Refresh pantry">↻</button></header>
     <main id="main" tabindex="-1">
-      <div id="demo-banner" class="demo-banner" hidden>Synthetic demo pantry · Sample data is separate from your personal pantry.</div>
       <section data-panel="overview">
-        <div class="hero"><div><p class="eyebrow">A FRESH PERSPECTIVE ON YOUR PANTRY</p><h1>Make the most of<br>what you have.</h1><p class="hero-copy">A clearer view of your food, from the first shop<br class="desktop-break"> to the very last portion.</p><button class="primary" data-add-lot>＋ Add food</button></div><div class="hero-art" aria-hidden="true"><div class="art-circle"></div><span class="leaf leaf-one"></span><span class="leaf leaf-two"></span><span class="leaf leaf-three"></span><div class="bowl"></div><span class="art-caption">A LITTLE MORE INTENTION.</span></div></div>
+        <div class="hero"><div><p class="eyebrow">A FRESH PERSPECTIVE ON YOUR PANTRY</p><h1>Make the most of<br>what you have.</h1><p class="hero-copy">A clearer view of your food, from the first shop<br class="desktop-break"> to the very last portion.</p><button class="primary" data-add-lot>＋ Add food</button></div><div class="hero-art" aria-hidden="true"><div class="art-circle"></div><span class="leaf leaf-one"></span><span class="leaf leaf-two"></span><span class="leaf leaf-three"></span><div class="bowl"></div></div></div>
         <div id="summary" class="summary-grid" aria-label="Pantry summary"></div>
         <div class="section-heading"><div><p class="eyebrow">KEEP IT IN SIGHT</p><h2>First on your radar</h2></div><button class="text-button" data-go="inventory">View inventory ↗</button></div>
         <p class="section-caption">Dated food in date order. Follow the label and storage instructions.</p>
@@ -52,15 +54,15 @@
         <div class="info-card"><h2>Reading your numbers</h2><p>Discard share is the amount discarded divided by the total used and discarded. Food still in stock is outside that denominator. Grams, millilitres and item counts remain separate.</p><p>These are records of what you enter, rather than estimates of food saved, money saved or environmental impact.</p></div>
       </section>
       <section data-panel="activity" hidden>
-        <div class="page-heading"><div><p class="eyebrow">A CLEAR, LASTING RECORD</p><h1>Activity ledger</h1><p>Every used and discarded portion, with its reason.</p></div><a class="secondary" href="/api/export.csv" download>↓ Export CSV</a></div>
+        <div class="page-heading"><div><p class="eyebrow">A CLEAR, LASTING RECORD</p><h1>Activity ledger</h1><p>Every used and discarded portion, with its reason.</p></div><button class="secondary" type="button" data-download="csv">↓ Export CSV</button></div>
         <div class="table-wrap"><table><caption class="sr-only">Recorded food movements, newest first</caption><thead><tr><th>Date & time</th><th>Food</th><th>Action</th><th>Quantity</th><th>Reason</th></tr></thead><tbody id="ledger-body"></tbody></table></div><p id="ledger-empty" class="empty" hidden>No movements yet. Record a portion from your inventory.</p>
       </section>
       <section data-panel="settings" hidden>
         <div class="page-heading"><div><p class="eyebrow">YOUR DATA STAYS WITH YOU</p><h1>Data & backup</h1><p>Keep a portable copy of your pantry and its history.</p></div></div>
-        <div class="settings-grid"><article class="info-card"><p class="eyebrow">01 / KEEP A COPY</p><h2>Download your pantry</h2><p>Export stock, shopping entries and every quantity movement in one JSON file.</p><a class="primary" href="/api/backup" download>↓ Download backup</a></article><article class="info-card"><p class="eyebrow">02 / RECOVER YOUR RECORDS</p><h2>Restore a backup</h2><p>Restoring replaces the current pantry. Download a copy first. Only a valid PantryPath backup is accepted.</p><label class="file-label">Choose backup JSON<input id="restore-file" type="file" accept=".json,application/json"></label><p id="restore-preview" class="section-caption">No file selected.</p><button id="restore-button" class="danger-button" disabled>Replace pantry with this backup</button></article></div>
-        <div class="info-card"><h2>About this pantry</h2><p>PantryPath runs on this computer and stores changes in a local SQLite database. There are no service keys, accounts or external assets. It is designed for one trusted computer.</p><p>Dates are entered from your labels. Use-by is a safety date; best-before is about quality. The app cannot determine whether food is safe. Date reminders appear while the app is open.</p><p id="server-date"></p></div>
+        <div class="settings-grid"><article class="info-card"><p class="eyebrow">01 / KEEP A COPY</p><h2>Download your pantry</h2><p>Export stock, shopping entries and every quantity movement in one JSON file.</p><button class="primary" type="button" data-download="backup">↓ Download backup</button></article><article class="info-card"><p class="eyebrow">02 / RECOVER YOUR RECORDS</p><h2>Restore a backup</h2><p>Restoring replaces this session’s pantry. Download a copy first. Only a valid PantryPath backup is accepted.</p><label class="file-label">Choose backup JSON<input id="restore-file" type="file" accept=".json,application/json"></label><p id="restore-preview" class="section-caption">No file selected.</p><button id="restore-button" class="danger-button" disabled>Replace pantry with this backup</button></article></div>
+        <div class="info-card"><h2>About this pantry</h2><p>PantryPath keeps data in a temporary, isolated browser session. Closing the tab clears that session; a new visit starts empty. Use a backup if you want to carry records to another session.</p><p>Dates are entered from your labels. Use-by is a safety date; best-before is about quality. The app cannot determine whether food is safe. Date reminders appear while the app is open.</p><p id="server-date"></p></div>
       </section>
-      <footer>PantryPath <span>Considered food. Clear records.</span><span>LOCAL RESEARCH EDITION / 1.0</span></footer>
+      <footer>PantryPath <span>Considered food. Clear records.</span></footer>
     </main>
   </div>
   <dialog id="lot-dialog" aria-labelledby="lot-title"><form id="lot-form"><div class="dialog-heading"><h2 id="lot-title">Add food</h2><button class="icon-button" type="button" data-close="lot-dialog" aria-label="Close food form">×</button></div><input type="hidden" name="id"><input type="hidden" name="version"><label>Food name<input name="name" id="lot-name" required maxlength="80" placeholder="e.g. Brown rice"></label><div class="form-grid"><label>Quantity<input name="quantity" id="lot-quantity" type="number" min="0.001" max="1000000" step="0.001" required></label><label>Unit<select name="unit" id="lot-unit"><option value="g">g · grams</option><option value="ml">mL · millilitres</option><option value="item">item · whole count</option></select></label><label>Category<select name="category" id="lot-category"><option>Produce</option><option>Dairy</option><option>Meat &amp; fish</option><option>Grains</option><option>Prepared</option><option>Other</option></select></label><label>Storage<select name="location" id="lot-location"><option>Fridge</option><option>Freezer</option><option>Pantry</option></select></label><label>Date label<select name="date_type" id="lot-date-type"><option value="none">No date entered</option><option value="use_by">Use-by · safety</option><option value="best_before">Best-before · quality</option></select></label><label>Label date<input name="date_value" id="lot-date" type="date" disabled></label></div><label>Notes<textarea name="notes" id="lot-notes" maxlength="500" rows="2" placeholder="Storage instructions or a reminder"></textarea></label><p id="lot-edit-note" class="section-caption" hidden>Original quantity and unit stay fixed to preserve the ledger.</p><p class="form-error" role="alert"></p><div class="dialog-actions"><button class="secondary" type="button" data-close="lot-dialog">Cancel</button><button class="primary" type="submit">Save food</button></div></form></dialog>

@@ -5,6 +5,7 @@ import sqlite3
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -21,7 +22,9 @@ class HttpTests(unittest.TestCase):
         self.server = PantryServer(("127.0.0.1", 0), self.inv)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
-        self.token = self.request("GET", "/api/state")[2]["token"]
+        initial = self.request("GET", "/api/state")[2]
+        self.token, self.session_id = initial["token"], initial["session"]
+        self.inv = self.server.open_session(self.session_id)[1]["inventory"]
 
     def tearDown(self):
         self.server.shutdown()
@@ -32,8 +35,10 @@ class HttpTests(unittest.TestCase):
     def request(self, method, path, data=None, headers=None, raw=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
         merged = {}
+        if getattr(self, "session_id", None):
+            merged["X-Pantry-Session"] = self.session_id
         if method != "GET":
-            merged = {"Content-Type": "application/json", "X-Pantry-Token": getattr(self, "token", "")}
+            merged.update({"Content-Type": "application/json", "X-Pantry-Token": getattr(self, "token", "")})
         merged.update(headers or {})
         body = raw if raw is not None else json.dumps(data if data is not None else {}).encode() if method != "GET" else None
         conn.request(method, path, body=body, headers=merged)
@@ -42,6 +47,8 @@ class HttpTests(unittest.TestCase):
         result = json.loads(content) if "application/json" in response.getheader("Content-Type", "") and content else content
         answer = response.status, dict(response.getheaders()), result
         conn.close()
+        if path == "/api/state" and answer[0] == 200:
+            self.session_id, self.token = answer[2]["session"], answer[2]["token"]
         return answer
 
     def create(self, **extra):
@@ -156,6 +163,22 @@ class HttpTests(unittest.TestCase):
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
             self.assertEqual(sorted(pool.map(take, range(2))), [200, 409])
         self.assertEqual(self.request("GET", "/api/state")[2]["lots"][0]["remaining"], "3")
+
+    def test_sessions_are_isolated_and_close_discards_data(self):
+        lot = self.create(name="Private session rice")
+        original_session = self.session_id
+        original_token = self.token
+        other_state = self.request("GET", "/api/state", headers={"X-Pantry-Session": ""})[2]
+        # Starting without a session header always creates a separate empty pantry.
+        self.assertEqual(other_state["lots"], [])
+        self.assertNotEqual(other_state["session"], original_session)
+        closed_session = original_session
+        self.assertEqual(self.request("POST", "/api/session/close", {}, {"X-Pantry-Session": closed_session, "X-Pantry-Token": original_token})[0], 200)
+        self.assertIsNotNone(self.server.open_session(closed_session)[1], "A reload should resume the same tab session")
+        self.assertEqual(self.request("POST", "/api/session/close", {}, {"X-Pantry-Session": closed_session, "X-Pantry-Token": original_token})[0], 200)
+        time.sleep(2.1)
+        self.assertIsNone(self.server.open_session(closed_session)[1])
+        self.assertEqual(lot["name"], "Private session rice")
 
 
 if __name__ == "__main__":
