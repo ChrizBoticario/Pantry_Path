@@ -29,6 +29,7 @@ The default address is `http://127.0.0.1:8765`. If occupied, add `--port 8766`. 
 - [User guide](Documentations/USER_GUIDE.md)
 - [Architecture and maintenance](Documentations/ARCHITECTURE.md)
 - [Research, design, and verification index](Documentations/README.md)
+- https://www.mdpi.com/2071-1050/16/7/2800
 
 ## Contents
 
