@@ -10,6 +10,7 @@ let toastTimer;
 const titles = { overview: 'Overview', inventory: 'My inventory', shopping: 'Shopping list', insights: 'Insights', activity: 'Activity ledger', settings: 'Data & backup' };
 const unitName = unit => ({ g: 'g', ml: 'mL', item: 'items' })[unit] || 'N/A';
 const number = value => (Number.isFinite(Number(value)) ? Number(value) : 0).toLocaleString(undefined, { maximumFractionDigits: 3 });
+const useBrowserStore = () => window.PantryPathBrowserStore && (location.hostname !== '127.0.0.1' && location.hostname !== 'localhost' || new URLSearchParams(location.search).get('storage') === 'browser');
 function node(tag, attrs = {}, ...children) {
   const result = document.createElement(tag);
   for (const [name, value] of Object.entries(attrs)) {
@@ -27,6 +28,9 @@ function notify(message) {
   toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 6500);
 }
 async function api(path, method = 'GET', data) {
+  if (useBrowserStore()) {
+    return window.PantryPathBrowserStore.api(path, method, data);
+  }
   const options = { method, headers: sessionId ? { 'X-Pantry-Session': sessionId } : {} };
   if (method !== 'GET') {
     options.headers = { ...options.headers, 'Content-Type': 'application/json', 'X-Pantry-Token': state?.token || '' };
@@ -47,9 +51,15 @@ async function refresh() {
 }
 async function downloadData(path, filename) {
   try {
-    const response = await fetch(path, { headers: sessionId ? { 'X-Pantry-Session': sessionId } : {} });
-    if (!response.ok) throw new Error('Could not download this pantry file. Refresh and try again.');
-    const url = URL.createObjectURL(await response.blob());
+    let blob;
+    if (useBrowserStore()) {
+      blob = window.PantryPathBrowserStore.download(path);
+    } else {
+      const response = await fetch(path, { headers: sessionId ? { 'X-Pantry-Session': sessionId } : {} });
+      if (!response.ok) throw new Error('Could not download this pantry file. Refresh and try again.');
+      blob = await response.blob();
+    }
+    const url = URL.createObjectURL(blob);
     const link = node('a', { href: url, download: filename });
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -317,9 +327,10 @@ $('#theme-toggle').addEventListener('click', () => {
   transitionTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 });
 render();
+if (useBrowserStore() && window.PantryPathBrowserStore.storageWarning) notify(window.PantryPathBrowserStore.storageWarning);
 refresh().catch(error => notify(error.message));
 window.addEventListener('pagehide', event => {
-  if (!sessionId || event.persisted) return;
+  if (useBrowserStore() || !sessionId || event.persisted) return;
   const headers = { 'Content-Type': 'application/json', 'X-Pantry-Session': sessionId, 'X-Pantry-Token': state.token };
   // The server delays deletion briefly so a page reload can resume the same tab session.
   fetch('/api/session/close', { method: 'POST', headers, body: '{}', keepalive: true }).catch(() => {});
