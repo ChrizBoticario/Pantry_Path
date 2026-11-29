@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "exported_at": "2026-11-23T12:09:06.316289+00:00",
+  "lots": [
+    {
+      "id": 1,
+      "name": "Dry-run brown rice",
+      "unit": "g",
+      "category": "Grains",
+      "location": "Pantry",
+      "initial": 1000000,
+      "remaining": 500000,
+      "date_type": "none",
+      "date_value": "",
+      "notes": "Synthetic exact-oracle fixture",
+      "version": 4,
+      "created_at": "2026-11-23T12:09:06.224284+00:00"
+    }
+  ],
+  "movements": [
+    {
+      "id": 1,
+      "lot_id": 1,
+      "kind": "consumed",
+      "amount": 300000,
+      "reason": "Cooking",
+      "created_at": "2026-11-23T12:09:06.240285+00:00"
+    },
+    {
+      "id": 2,
+      "lot_id": 1,
+      "kind": "discarded",
+      "amount": 200000,
+      "reason": "Spoiled",
+      "created_at": "2026-11-23T12:09:06.247286+00:00"
+    }
+  ],
+  "shopping": [
+    {
+      "id": 1,
+      "name": "Lentils",
+      "note": "500 g",
+      "done": 1
+    }
+  ]
+}

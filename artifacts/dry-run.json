@@ -1,0 +1,58 @@
+{
+  "result": "pass",
+  "completed_at": "2026-11-23T12:09:08.208460+00:00",
+  "environment": {
+    "python": "3.11.5",
+    "synthetic": true,
+    "network": "loopback only",
+    "runtime_dependencies": 0
+  },
+  "steps": [
+    "Clean database launched from an unrelated working directory",
+    "1000 g -> 300 g used + 200 g discarded + 500 g remaining; discard share 40%",
+    "Overdraw rejected without stock/history mutation",
+    "Shopping completion, complete JSON backup and CSV ledger exported",
+    "Actual process termination/restart preserves stock, events and shopping state",
+    "Malformed restore rejected; valid restore recovers exact ledger and invalidates stale writes"
+  ],
+  "expected": {
+    "consumed": "300",
+    "discarded": "200",
+    "remaining": "500",
+    "discard_share": 40.0
+  },
+  "observed": {
+    "consumed": "300",
+    "discarded": "200",
+    "remaining": "500",
+    "discard_share": 40.0
+  },
+  "baseline": {
+    "description": "Defined all-or-nothing three-state accounting baseline; not a competitor execution",
+    "metric": "minimum L1 allocation error across used/discarded/remaining in g",
+    "baseline_error": 1000,
+    "system_error": 0
+  },
+  "read_performance": {
+    "samples": 100,
+    "median_ms": 8.574,
+    "p95_ms": 27.506,
+    "max_ms": 34.167
+  },
+  "limitations": [
+    "No measured household waste-reduction or usability result",
+    "No runtime head-to-head against external products"
+  ],
+  "source_hashes": {
+    "code/dry_run.py": "fa25218881c5f08423899b6f45081af77fc72ec470615a6e9a2a2574ac5d7111",
+    "code/inventory.py": "c39f772ecbfe1d9f9a5c7fadecbb202a73194fdcf20307072607123fb6047e7e",
+    "code/run.py": "d7aa2ea309baa8f1f9e7530ffe80321b3f52db51096b94e73e5b6f547d0faae5",
+    "code/server.py": "11c993a1a8b74974be52a480001c0750a4065b95c90cf329fa6df089d391b8d7",
+    "code/Start-PantryPath.cmd": "24313067bb0a31216b6a5f82cae94a964183d563e5052a0b29c3c4c567687037",
+    "code/static/app.js": "d3cf980d41daa777be25353191bf1d93667b89bb5cec797e0d8a113cb5bc52a1",
+    "code/static/index.html": "79a3639193ed78b0a695d485a078346196ef42e0c0500753182164e5c67f0a5c",
+    "code/static/styles.css": "5db13a6e8966728af975848711028375ad5a377931bdb7fdd130c0780d929e21",
+    "code/tests/test_http.py": "a1e8b95a109685604d31cd68e7870792548ae0254d22e526bef3f8676b65ad6d",
+    "code/tests/test_inventory.py": "16f83f934645d46673e61432b4f07c2602ab21c0afb8c785d8311075f3a52f46"
+  }
+}

@@ -1,0 +1,40 @@
+# PantryPath
+
+![PantryPath food inventory illustration](Assets/PantryPath.png)
+
+Know what remains. Make every ingredient count.
+
+PantryPath is a local food inventory and quantity ledger built with Python, SQLite, and vanilla HTML/CSS/JavaScript. Record partial consumption and discards, view remaining stock and date labels, manage shopping entries, and export or restore your records.
+
+## Start locally
+
+Requires Python 3.11+ and a modern browser. No package installation, API keys, or external services are required.
+
+```sh
+python code/run.py --open
+```
+
+For synthetic sample stock in a separate database:
+
+```sh
+python code/run.py --demo --open
+```
+
+The default address is `http://127.0.0.1:8765`. If occupied, add `--port 8766`. Stop with Ctrl+C. On Windows you can also double-click `code/Start-PantryPath.cmd`.
+
+## Documentation
+
+- [User guide](Documentations/USER_GUIDE.md)
+- [Architecture and maintenance](Documentations/ARCHITECTURE.md)
+- [Research, design, and verification index](Documentations/README.md)
+
+## Contents
+
+- `code/`: Python server, inventory service, browser interface, and tests.
+- `Documentations/`: user and developer documentation.
+- `docs/`: original research, design, standards, and verification records.
+- `Assets/`: repository artwork.
+- `artifacts/`: historical verification outputs and synthetic fixtures.
+- `data/`: generated local SQLite databases, excluded from Git.
+
+The app binds to loopback and is intended for one computer. Dates are recorded labels, not food-safety predictions. Functional verification does not establish measured household waste reduction. The artwork illustrates the project's purpose rather than reproducing the exact interface.

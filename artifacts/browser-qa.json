@@ -1,0 +1,59 @@
+{
+  "result": "pass",
+  "date": "2026-11-23",
+  "system": "PantryPath 1.0",
+  "boundary": "Synthetic local demonstration database only",
+  "browser": "OpenCode Browser Plugin 2.0.4 / connected Chrome",
+  "groups": [
+    {
+      "checks": "Add food; metadata edit",
+      "result": "pass",
+      "summary": "1000 g UI test rice added and edited"
+    },
+    {
+      "checks": "Partial consumption and discard",
+      "result": "pass",
+      "summary": "300 g used, 200 g discarded, 500 g displayed",
+      "artifact_hash": "bc8998f8d112f6b9d9f69723b1dccac23384b172be1dc3a80495a606ed365f1f"
+    },
+    {
+      "checks": "Shopping toggle/delete; insights; ledger; export controls",
+      "result": "pass",
+      "summary": "14/14 actions completed; insights 40% discarded"
+    },
+    {
+      "checks": "Invalid/valid backup selection and actual restore",
+      "result": "pass",
+      "summary": "8/8 actions completed; 7-lot synthetic fixture restored and 500 g verified",
+      "artifact_hash": "fc22323ed2f5bcd1d041b2df329cbd2d63eccd210b6bb2ef34b219bcb09d99f1"
+    },
+    {
+      "checks": "Filters; item-to-gram validation reset",
+      "result": "pass",
+      "summary": "16/16 actions; reset step/min=0.001"
+    },
+    {
+      "checks": "Confirmed mutation with failed refresh",
+      "result": "pass",
+      "summary": "8/8 actions; visible saved warning; refresh displayed499 g",
+      "artifact_hash": "710e36cc1280887e065056ce2dfe1a6c0c938d2b9a920b2e3b0fd4aeedcae5e8"
+    },
+    {
+      "checks": "Native keyboard",
+      "result": "pass",
+      "summary": "Escape dismissed dialog; Enter with native key text activated focused navigation; final3/3 actions completed",
+      "artifact_hash": "f195f29dd606afe2e5b4c31ce5314fef3bd2549a5c089e7e995fbbf5ea977c0d"
+    },
+    {
+      "checks": "Responsive layout",
+      "result": "pass",
+      "summary": "390 x 844 screenshot; DOM innerWidth390, scrollWidth390, navWidth350; desktop1440 x1000 inspected"
+    }
+  ],
+  "application_console_errors": [],
+  "limitations": [
+    "Sampled accessibility checks; no full conformance assertion",
+    "Only connected Chrome tested",
+    "Browser artifacts have expiry; durable summaries and a local mobile image preserved"
+  ]
+}

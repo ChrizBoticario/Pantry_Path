@@ -1,0 +1,25 @@
+test_assets_security_headers_and_fixed_routes (test_http.HttpTests.test_assets_security_headers_and_fixed_routes) ... ok
+test_failed_restore_keeps_data_and_token (test_http.HttpTests.test_failed_restore_keeps_data_and_token) ... ok
+test_full_http_stock_and_exports (test_http.HttpTests.test_full_http_stock_and_exports) ... ok
+test_http_concurrent_overdraw (test_http.HttpTests.test_http_concurrent_overdraw) ... ok
+test_restore_invalidates_stale_tab_writes (test_http.HttpTests.test_restore_invalidates_stale_tab_writes) ... ok
+test_shopping_http (test_http.HttpTests.test_shopping_http) ... ok
+test_snapshot_and_token_share_restore_generation (test_http.HttpTests.test_snapshot_and_token_share_restore_generation) ... ok
+test_write_boundary (test_http.HttpTests.test_write_boundary) ... ok
+test_backup_roundtrip_and_restart (test_inventory.InventoryTests.test_backup_roundtrip_and_restart) ... ok
+test_bad_restore_preserves_current_data (test_inventory.InventoryTests.test_bad_restore_preserves_current_data) ... ok
+test_capacity_keeps_own_backups_restorable (test_inventory.InventoryTests.test_capacity_keeps_own_backups_restorable) ... ok
+test_csv_formula_escaped_and_history_preserved (test_inventory.InventoryTests.test_csv_formula_escaped_and_history_preserved) ... ok
+test_dates (test_inventory.InventoryTests.test_dates) ... ok
+test_decimal_and_unit_boundaries (test_inventory.InventoryTests.test_decimal_and_unit_boundaries) ... ok
+test_demo_does_not_reseed_or_mix (test_inventory.InventoryTests.test_demo_does_not_reseed_or_mix) ... ok
+test_invalid_inputs (test_inventory.InventoryTests.test_invalid_inputs) ... ok
+test_metadata_version_conflict (test_inventory.InventoryTests.test_metadata_version_conflict) ... ok
+test_overdraw_is_atomic_and_concurrent (test_inventory.InventoryTests.test_overdraw_is_atomic_and_concurrent) ... ok
+test_partial_quantity_conservation (test_inventory.InventoryTests.test_partial_quantity_conservation) ... ok
+test_shopping_crud (test_inventory.InventoryTests.test_shopping_crud) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 5.215s
+
+OK

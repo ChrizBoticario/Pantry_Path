@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PantryPath · Make the most of what you have</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="PantryPath home"><span class="brand-mark">p.</span>PantryPath</a>
+    <p class="eyebrow nav-label">YOUR EVERYDAY PANTRY</p>
+    <nav aria-label="Main navigation">
+      <button class="nav-button active" data-view="overview" aria-current="page"><span aria-hidden="true">◫</span> Overview</button>
+      <button class="nav-button" data-view="inventory"><span aria-hidden="true">▤</span> My inventory</button>
+      <button class="nav-button" data-view="shopping"><span aria-hidden="true">＋</span> Shopping list</button>
+      <button class="nav-button" data-view="insights"><span aria-hidden="true">◷</span> Insights</button>
+      <button class="nav-button" data-view="activity"><span aria-hidden="true">≋</span> Activity ledger</button>
+      <button class="nav-button" data-view="settings"><span aria-hidden="true">⚙</span> Data & backup</button>
+    </nav>
+    <div class="sidebar-note"><span class="sprout" aria-hidden="true">✳</span><strong>Small habits, clearly recorded.</strong><p>Know what you have. See what you use. Keep your own record.</p></div>
+    <div class="local-note"><span class="status-dot"></span> On this computer<span>No account needed</span></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><span id="breadcrumb">Your pantry / Overview</span><div><span id="mode-badge" class="tag">LOCAL PANTRY</span><button id="refresh" class="icon-button" aria-label="Refresh pantry">↻</button></div></header>
+    <main id="main" tabindex="-1">
+      <div id="demo-banner" class="demo-banner" hidden>Synthetic demo pantry · Sample data is separate from your personal pantry.</div>
+      <section data-panel="overview">
+        <div class="hero"><div><p class="eyebrow">A FRESH PERSPECTIVE ON YOUR PANTRY</p><h1>Make the most of<br>what you have.</h1><p class="hero-copy">A clearer view of your food, from the first shop<br class="desktop-break"> to the very last portion.</p><button class="primary" data-add-lot>＋ Add food</button></div><div class="hero-art" aria-hidden="true"><div class="art-circle"></div><span class="leaf leaf-one"></span><span class="leaf leaf-two"></span><span class="leaf leaf-three"></span><div class="bowl"></div><span class="art-caption">A LITTLE MORE INTENTION.</span></div></div>
+        <div id="summary" class="summary-grid" aria-label="Pantry summary"></div>
+        <div class="section-heading"><div><p class="eyebrow">KEEP IT IN SIGHT</p><h2>First on your radar</h2></div><button class="text-button" data-go="inventory">View inventory ↗</button></div>
+        <p class="section-caption">Dated food in date order. Follow the label and storage instructions.</p>
+        <div id="safety-alert" class="safety-alert" hidden></div>
+        <div id="use-next" class="food-grid"></div>
+        <div class="bottom-note"><span aria-hidden="true">↳</span><div><strong>Every portion tells a story.</strong><p>Record part of a pack as used and another part as discarded. The balance stays clear.</p></div><button class="text-button" data-go="activity">See your ledger ↗</button></div>
+      </section>
+      <section data-panel="inventory" hidden>
+        <div class="page-heading"><div><p class="eyebrow">EVERYTHING IN ONE PLACE</p><h1>My inventory</h1><p>Track each lot from purchase to its last portion.</p></div><button class="primary" data-add-lot>＋ Add food</button></div>
+        <div class="filters"><label class="search-label">Search food<input id="search" type="search" placeholder="Find something in your pantry…"></label><label>Storage<select id="storage-filter"><option value="">All storage</option><option>Fridge</option><option>Freezer</option><option>Pantry</option></select></label><label>Show<select id="stock-filter"><option value="stocked">In stock</option><option value="all">All lots</option><option value="finished">Finished</option></select></label></div>
+        <p id="inventory-count" class="section-caption"></p><div id="inventory-list" class="inventory-grid"></div>
+      </section>
+      <section data-panel="shopping" hidden>
+        <div class="page-heading"><div><p class="eyebrow">A LITTLE PLANNING GOES A LONG WAY</p><h1>Shopping list</h1><p>Check your stock before adding more.</p></div></div>
+        <form id="shopping-form" class="shopping-form"><label>Food name<input name="name" id="shopping-name" maxlength="80" required placeholder="e.g. Chickpeas"></label><label>Quantity or note<input name="note" id="shopping-note" maxlength="150" placeholder="e.g. 400 g tin"></label><button class="primary" type="submit">Add to list</button></form>
+        <p class="section-caption">Marking an entry bought keeps it on the list. Add the actual purchase to inventory separately.</p><div id="shopping-list" class="shopping-list"></div>
+      </section>
+      <section data-panel="insights" hidden>
+        <div class="page-heading"><div><p class="eyebrow">YOUR PANTRY, IN PERSPECTIVE</p><h1>Every portion counts.</h1><p>All-time totals from your recorded activity, separated by unit.</p></div></div>
+        <div id="insight-grid" class="insight-grid"></div>
+        <div class="info-card"><h2>Reading your numbers</h2><p>Discard share is the amount discarded divided by the total used and discarded. Food still in stock is outside that denominator. Grams, millilitres and item counts remain separate.</p><p>These are records of what you enter, rather than estimates of food saved, money saved or environmental impact.</p></div>
+      </section>
+      <section data-panel="activity" hidden>
+        <div class="page-heading"><div><p class="eyebrow">A CLEAR, LASTING RECORD</p><h1>Activity ledger</h1><p>Every used and discarded portion, with its reason.</p></div><a class="secondary" href="/api/export.csv" download>↓ Export CSV</a></div>
+        <div class="table-wrap"><table><caption class="sr-only">Recorded food movements, newest first</caption><thead><tr><th>Date & time</th><th>Food</th><th>Action</th><th>Quantity</th><th>Reason</th></tr></thead><tbody id="ledger-body"></tbody></table></div><p id="ledger-empty" class="empty" hidden>No movements yet. Record a portion from your inventory.</p>
+      </section>
+      <section data-panel="settings" hidden>
+        <div class="page-heading"><div><p class="eyebrow">YOUR DATA STAYS WITH YOU</p><h1>Data & backup</h1><p>Keep a portable copy of your pantry and its history.</p></div></div>
+        <div class="settings-grid"><article class="info-card"><p class="eyebrow">01 / KEEP A COPY</p><h2>Download your pantry</h2><p>Export stock, shopping entries and every quantity movement in one JSON file.</p><a class="primary" href="/api/backup" download>↓ Download backup</a></article><article class="info-card"><p class="eyebrow">02 / RECOVER YOUR RECORDS</p><h2>Restore a backup</h2><p>Restoring replaces the current pantry. Download a copy first. Only a valid PantryPath backup is accepted.</p><label class="file-label">Choose backup JSON<input id="restore-file" type="file" accept=".json,application/json"></label><p id="restore-preview" class="section-caption">No file selected.</p><button id="restore-button" class="danger-button" disabled>Replace pantry with this backup</button></article></div>
+        <div class="info-card"><h2>About this pantry</h2><p>PantryPath runs on this computer and stores changes in a local SQLite database. There are no service keys, accounts or external assets. It is designed for one trusted computer.</p><p>Dates are entered from your labels. Use-by is a safety date; best-before is about quality. The app cannot determine whether food is safe. Date reminders appear while the app is open.</p><p id="server-date"></p></div>
+      </section>
+      <footer>PantryPath <span>Considered food. Clear records.</span><span>LOCAL RESEARCH EDITION / 1.0</span></footer>
+    </main>
+  </div>
+  <dialog id="lot-dialog" aria-labelledby="lot-title"><form id="lot-form"><div class="dialog-heading"><h2 id="lot-title">Add food</h2><button class="icon-button" type="button" data-close="lot-dialog" aria-label="Close food form">×</button></div><input type="hidden" name="id"><input type="hidden" name="version"><label>Food name<input name="name" id="lot-name" required maxlength="80" placeholder="e.g. Brown rice"></label><div class="form-grid"><label>Quantity<input name="quantity" id="lot-quantity" type="number" min="0.001" max="1000000" step="0.001" required></label><label>Unit<select name="unit" id="lot-unit"><option value="g">g · grams</option><option value="ml">mL · millilitres</option><option value="item">item · whole count</option></select></label><label>Category<select name="category" id="lot-category"><option>Produce</option><option>Dairy</option><option>Meat &amp; fish</option><option>Grains</option><option>Prepared</option><option>Other</option></select></label><label>Storage<select name="location" id="lot-location"><option>Fridge</option><option>Freezer</option><option>Pantry</option></select></label><label>Date label<select name="date_type" id="lot-date-type"><option value="none">No date entered</option><option value="use_by">Use-by · safety</option><option value="best_before">Best-before · quality</option></select></label><label>Label date<input name="date_value" id="lot-date" type="date" disabled></label></div><label>Notes<textarea name="notes" id="lot-notes" maxlength="500" rows="2" placeholder="Storage instructions or a reminder"></textarea></label><p id="lot-edit-note" class="section-caption" hidden>Original quantity and unit stay fixed to preserve the ledger.</p><p class="form-error" role="alert"></p><div class="dialog-actions"><button class="secondary" type="button" data-close="lot-dialog">Cancel</button><button class="primary" type="submit">Save food</button></div></form></dialog>
+  <dialog id="move-dialog" aria-labelledby="move-title"><form id="move-form"><div class="dialog-heading"><div><p class="eyebrow">RECORD A PORTION</p><h2 id="move-title">Food activity</h2></div><button class="icon-button" type="button" data-close="move-dialog" aria-label="Close activity form">×</button></div><input type="hidden" name="id"><p id="move-balance"></p><label>What happened?<select name="kind" id="move-kind"><option value="consumed">Used / consumed</option><option value="discarded">Discarded</option></select></label><label id="move-quantity-label">Quantity<input name="quantity" id="move-quantity" type="number" min="0.001" step="0.001" required></label><label>Reason<input name="reason" id="move-reason" maxlength="100" required placeholder="e.g. Cooking, spoiled or leftovers"></label><p class="section-caption">This adds a permanent quantity record. Check the amount before saving.</p><p class="form-error" role="alert"></p><div class="dialog-actions"><button class="secondary" type="button" data-close="move-dialog">Cancel</button><button class="primary" type="submit">Record portion</button></div></form></dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
